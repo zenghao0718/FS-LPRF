@@ -399,6 +399,7 @@ def write_tables(full, unified, destination):
 
 def export_slim(seed, destination):
     source = prediction_path(seed)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     attack_key = "attack_id"
     with source.open(encoding="utf-8", newline="") as incoming, destination.open("w", encoding="utf-8", newline="") as outgoing:
         reader = csv.DictReader(incoming)
