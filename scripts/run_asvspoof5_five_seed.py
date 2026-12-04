@@ -263,9 +263,35 @@ def run_seed(model, dataset, full, cfg, seed, digest):
                      ensure_ascii=False), flush=True)
 
 
+def export_seed42_prototypes(model, dataset, manifest, cfg, digest):
+    """Encode only the 170 Seed 42 Support clips and store the official prototypes."""
+    destination = OUTPUT / "seed_42"
+    destination.mkdir(parents=True, exist_ok=True)
+    target = destination / "prototypes.pt"
+    if target.is_file():
+        print(json.dumps(dict(event="seed42_prototypes_exist", path=str(target))), flush=True)
+        return
+    seed = 42
+    seed_all(seed)
+    from data.cache_pipeline import evaluation_view
+    from data.loaders import ReusableAudioLoader
+    from engine.evaluator import extract_support_features
+    view = evaluation_view(dataset, cfg, "full", seed)
+    started = time.perf_counter()
+    import engine.evaluator as evaluator
+    with ReusableAudioLoader(view, cfg, training=False, seed=seed) as loader:
+        with _Capture(seed, target):
+            features = extract_support_features(model, view, manifest["supports"]["42"], cfg, seed, loader=loader)
+            evaluator.build_support_tasks(model, features, dataset.fake_classes)
+    if not target.is_file():
+        raise SystemExit("Seed 42 prototype export did not write prototypes.pt")
+    print(json.dumps(dict(event="seed42_prototypes_saved", seconds=time.perf_counter() - started,
+                          checkpoint_sha256=digest), ensure_ascii=False), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=["protocol", "verify", "eval", "all"], default="all")
+    parser.add_argument("--stage", choices=["protocol", "verify", "eval", "prototypes42", "all"], default="all")
     parser.add_argument("--config", default=str(TRAIN / "launch_config.yaml"))
     args = parser.parse_args()
     started = time.perf_counter()
@@ -274,6 +300,10 @@ def main():
     dataset, manifest, protocol_path = build_five_seed_manifest(records)
     audit_protocol(dataset, manifest)
     if args.stage == "protocol":
+        return
+    if args.stage == "prototypes42":
+        model, digest, payload = load_model(cfg)
+        export_seed42_prototypes(model, dataset, manifest, cfg, digest)
         return
     model, digest, payload = load_model(cfg)
     if args.stage in ("verify", "all"):
