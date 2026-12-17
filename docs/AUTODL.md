@@ -226,4 +226,4 @@ python scripts/evaluate.py --config configs/speechfake.yaml \
 
 正式输出目录包含 `config_resolved.yaml`、`run_state.json`、`cache_bindings.json`、`cache_metadata/`、`train.log`、Episode 日志、`tensorboard/`、5 份节点、Best 索引及 `evaluation/`。完整/轻量报告与完成标记保留原结构。续跑应保留整个目录及匹配缓存，缓存内容/模式/RNG schema 不一致会拒绝恢复；纯 Worker 性能参数可调整。具体文件名和恢复限制见 [VALIDATION_SCHEDULE.md](VALIDATION_SCHEDULE.md)。
 
-不要将数据、RIR、预训练文件或任何训练 Checkpoint 提交 Git。分支管理以根目录 `AGENTS.md` 为准：`main` 只维护正式主方法；消融代码放在 `ablation` 或其派生分支；可解释性代码放在 `explainability` 或对应实验分支，未经确认不得并入 `main`。当前阶段不运行真实 0-shot、其他 Shot、基线、消融或 ASVspoof。原型库构建脚本仅供后续阶段调用，已通过合成数据接口测试。
+不要将数据、RIR、预训练文件或任何训练 Checkpoint 提交 Git。分支管理以根目录 `AGENTS.md` 为准：`main` 只维护正式主方法；消融代码放在 `ablation` 或其派生分支；可解释性代码放在 `interpretability` 或对应实验分支，未经确认不得并入 `main`。当前阶段不运行真实 0-shot、其他 Shot、基线、消融或 ASVspoof。原型库构建脚本仅供后续阶段调用，已通过合成数据接口测试。
