@@ -7,6 +7,7 @@ import torch
 from engine.evaluator import extract_features, set_feature_progress
 from methods.inference import PrototypeBank
 from methods.prototypes import class_dispersion
+from methods.layer_weights import method_version_for_mode
 from utils.seed import preserved_rng, seed_all
 from data.evaluation_manifest import dataset_fingerprint
 from data.loaders import ReusableAudioLoader
@@ -215,10 +216,13 @@ def build_prototype_bank(model, dataset, cfg, seed, checkpoint, *, selected_samp
     selected_real_sources = defaultdict(int)
     for uid in selected["real"]:
         selected_real_sources[dataset.uttid2info[uid]["origin_ds"]] += 1
-    metadata = dict(version=1, method_version="2.4", upstream_commit=UPSTREAM_COMMIT,
+    mode = getattr(model, "layer_weight_mode", "reliability")
+    metadata = dict(version=1, method_version=method_version_for_mode(mode), upstream_commit=UPSTREAM_COMMIT,
                     checkpoint=str(Path(checkpoint).resolve()), checkpoint_sha256=sha256_file(checkpoint),
                     dataset_fingerprint=dataset_fingerprint(dataset), seed=seed, samples_per_class=SAMPLES_PER_CLASS,
                     real_quotas=REAL_QUOTAS, selected_real_sources=dict(selected_real_sources), sample_ids=selected)
+    if mode == "uniform":
+        metadata["layer_weight_mode"] = "uniform"
     if augmentation_mode != "clean":
         metadata["augmentation_mode"] = augmentation_mode
         metadata["codec_probability"] = 0.5

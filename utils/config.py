@@ -18,6 +18,8 @@ def add_pipeline_defaults(cfg):
     codec = cfg["data"].setdefault("codec_augment", {})
     if not isinstance(codec, dict):
         raise ValueError("data.codec_augment must be a mapping")
+    # Keep the deployment path outside the hash-pinned Codec implementation.
+    codec.setdefault("offline_cache_root", "/root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache")
     for key, value in CODEC_AUGMENT_DEFAULTS.items():
         codec.setdefault(key, copy.deepcopy(value))
     cache = cfg.setdefault("cache", {})
@@ -41,7 +43,7 @@ def load_config(path, overrides=None):
         target = cfg
         for part in parts[:-1]:
             target = target[part]
-        if parts[-1] not in target and key != "runtime.num_workers":
+        if parts[-1] not in target and key not in ("runtime.num_workers", "model.layer_weight_mode"):
             raise ValueError(f"Unknown configuration key: {key}")
         target[parts[-1]] = yaml.safe_load(value)
     validate_config(cfg)
@@ -76,6 +78,8 @@ def validate_config(cfg):
         for key, expected in values.items():
             if cfg[section][key] != expected:
                 raise ValueError(f"Phase 1 protocol requires {section}.{key}={expected!r}")
+    if cfg["model"].get("layer_weight_mode", "reliability") not in ("reliability", "uniform"):
+        raise ValueError("model.layer_weight_mode must be 'reliability' or 'uniform'")
     if cfg["validation"]["seeds"] not in ([42], SEEDS) or any(type(seed) is not int for seed in cfg["validation"]["seeds"]):
         raise ValueError("validation.seeds must be [42] (development) or [17,42,71,100,123] (official)")
     light, full = train["light_validation_interval_steps"], train["full_validation_interval_steps"]

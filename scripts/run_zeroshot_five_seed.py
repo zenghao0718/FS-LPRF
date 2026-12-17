@@ -34,14 +34,14 @@ from utils.config import load_config
 from utils.seed import seed_all
 
 REPO = Path(__file__).resolve().parents[1]
-TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/experiments/codec_offline_v1")
+TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1")
 ROOT = TRAIN / "evaluation/asvspoof5/zero_shot_five_seed_v1"
 CONFIG = TRAIN / "launch_config.yaml"
 CHECKPOINT = TRAIN / "checkpoints/step_4000.pt"
 EXPECTED_SHA = "c6bd89d2b793998944bb110b25a3e1fcb3352ff93780026a174332075936248b"
-HIST_BANK = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/prototype_bank/prototype_bank_seed17.pt")
+HIST_BANK = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/prototype_bank/prototype_bank_seed17.pt")
 RESOURCE_BANK = Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1/A_clean_seed17/prototype_bank.pt")
-HIST_PRED = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_predictions.csv")
+HIST_PRED = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_predictions.csv")
 HIST_SHA = "5a1c9ec68dd92dd77f124a88373335a9cd548486707ed85fa7a4d822fcaefcd9"
 MANIFEST = Path("/root/autodl-tmp/datasets/ASVspoof5_extracted/ASVspoof5.eval.track_1.tsv")
 MAPPING = REPO / "configs/external/asvspoof5.yaml"
@@ -56,19 +56,19 @@ OVERRIDES = [
     f"runtime.output_dir={TRAIN}",
     "data.data_path=/root/autodl-tmp/datasets/SpeechFake_Processed/manifests",
     "cache.root=/root/autodl-tmp/datasets/SpeechFake_Processed",
-    "model.frontend_path=/root/autodl-tmp/datasets/pretrained/xlsr2_300m.pt",
+    "model.frontend_path=/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt",
     "runtime.eval_num_workers=8",
     "runtime.persistent_eval_workers=true",
     "runtime.prefetch_factor=2",
     "runtime.pin_memory=true",
     "runtime.worker_torch_num_threads=1",
     "train.audio_microbatch_size=32",
-    "data.codec_augment.offline_cache_root=/root/autodl-tmp/fs_lprf_runs/data_preparation/codec_cache_build_v1/cache",
+    "data.codec_augment.offline_cache_root=/root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache",
 ]
 KEEP = [
     HIST_BANK, RESOURCE_BANK, HIST_PRED, CHECKPOINT, TEN_TAR,
-    Path("/root/autodl-tmp/fs_lprf_runs/experiments/prototype_augmentation_ablation_codec_offline_v1_seed17_20261122/results/B/zeroshot_predictions.csv"),
-    Path("/root/autodl-tmp/fs_lprf_runs/experiments/prototype_augmentation_ablation_codec_offline_v1_seed17_20261122/results/C/zeroshot_predictions.csv"),
+    Path("/root/autodl-tmp/fs_lprf_runs/ablation/prototype_augmentation/results/B/zeroshot_predictions.csv"),
+    Path("/root/autodl-tmp/fs_lprf_runs/ablation/prototype_augmentation/results/C/zeroshot_predictions.csv"),
     Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1/B_codec50_seed17/prototype_bank.pt"),
     Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1/C_fullaug_seed17/prototype_bank.pt"),
 ]

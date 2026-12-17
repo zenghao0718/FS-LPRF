@@ -9,10 +9,10 @@
 以下为 Bash 示例。已有 Best 索引时，可使用原有解析函数取得明确节点：
 
 ```bash
-TRAIN_RUN=/root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf
+TRAIN_RUN=/root/autodl-tmp/fs_lprf_runs/main/baseline_v1
 CKPT="$(python -c 'import sys; from engine.checkpoint import resolve_checkpoint; print(resolve_checkpoint("best", sys.argv[1]))' "$TRAIN_RUN")"
-FRONTEND=/root/autodl-tmp/pretrained/xlsr2_300m.pt
-RESULTS=/root/autodl-tmp/fs_lprf_external_results
+FRONTEND=/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt
+RESULTS=/root/autodl-tmp/fs_lprf_runs/further_analysis/external_generalization
 mkdir -p "$RESULTS"
 ```
 
@@ -184,7 +184,7 @@ python scripts/evaluate_external.py \
 直接读取原始协议，**不运行转换脚本**：
 
 ```bash
-ASV_ROOT=/root/autodl-tmp/ASVspoof5_extracted
+ASV_ROOT=/root/autodl-tmp/datasets/ASVspoof5_extracted
 # 当前方法验证：固定单种子 42。换 Checkpoint 时更换输出目录，不要覆盖已有结果。
 python scripts/evaluate_external.py \
   --mode labeled --manifest "$ASV_ROOT/ASVspoof5.eval.track_1.tsv" \

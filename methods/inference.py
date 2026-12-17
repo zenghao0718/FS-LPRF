@@ -2,14 +2,19 @@ from dataclasses import dataclass
 import torch
 from .prototypes import build_prototypes, class_dispersion, cosine_logits
 from .reliability import support_reliability, reliability_from_statistics
+from .layer_weights import uniform_layer_weights
 
 
-def kshot_task(support, labels):
+def kshot_task(support, labels, *, weight_mode="reliability"):
     counts = torch.bincount(labels, minlength=2)
     if counts.numel() != 2 or counts[0] != counts[1] or counts[0] == 0:
         raise ValueError("K-shot requires equal, positive Real/Fake Support counts")
     prototypes = build_prototypes(support, labels, 2)
-    return prototypes, support_reliability(support, labels, prototypes)
+    if weight_mode == "uniform":
+        return prototypes, uniform_layer_weights(device=support.device)
+    if weight_mode == "reliability":
+        return prototypes, support_reliability(support, labels, prototypes)
+    raise ValueError(f"Unsupported weight_mode: {weight_mode!r}")
 
 
 def kshot_scores(query, prototypes, alpha):
@@ -30,6 +35,8 @@ class PrototypeBank:
 
     @property
     def alpha(self):
+        if self.metadata.get("layer_weight_mode") == "uniform":
+            return uniform_layer_weights(device=self.prototypes.device)
         return reliability_from_statistics(self.prototypes, self.dispersion)
 
     def save(self, path):

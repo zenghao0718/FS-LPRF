@@ -87,7 +87,7 @@ def build_support_tasks(model, support_features, fake_classes):
         fake_support = support_features[name].to(model.device)
         features = torch.cat([real_support, fake_support])
         labels = torch.tensor([0] * len(real_support) + [1] * len(fake_support), device=model.device)
-        tasks[name] = kshot_task(features, labels)
+        tasks[name] = kshot_task(features, labels, weight_mode=getattr(model, "layer_weight_mode", "reliability"))
     return tasks
 
 

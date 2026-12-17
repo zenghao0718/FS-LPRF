@@ -46,8 +46,8 @@ validation:
 TensorBoard 每步保留 `train/loss`、`train/learning_rate`、`train/gradient_norm`。轻量使用 `dev/light_macro_{eer,auc,ap,acc}`；完整使用 `dev/full_macro_{eer,auc,ap,acc}_{mean,std}`。事件后台每 10 秒刷新、验证后主动 flush。恢复时隐藏恢复节点之后的旧训练事件，并从完成标记补录当前节点验证摘要，以覆盖“报告已提交但事件未刷盘”的中断窗口，不重复推理。
 
 ```bash
-tail -f /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf/train.log
-tensorboard --logdir /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf/tensorboard --host 0.0.0.0 --port 6006
+tail -f /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/train.log
+tensorboard --logdir /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/tensorboard --host 0.0.0.0 --port 6006
 ```
 
 ## Checkpoint、Best 与中断恢复
@@ -58,10 +58,10 @@ tensorboard --logdir /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf/tensorboar
 
 仅五种子完整 Dev 的 Macro EER 均值选 Best，按 `(mean_eer, step)` 最小值决定，平局取较早节点。`checkpoints/best_checkpoint.json` 包含相对节点名、Step、EER、节点 SHA 和 run/manifest/data 身份；解析器拒绝路径逃逸、节点名/Step 不一致、哈希或身份不匹配。
 
-新的 Waveform 实验使用 `configs/speechfake.yaml`，输出目录是 `speechfake_fs_lprf_waveform_v2`。已经完成的 `speechfake_fs_lprf` 保留原目录，不用这份新数据配置去恢复。
+新的 Waveform 实验使用 `configs/speechfake.yaml`，输出目录是 `fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/`。已经完成的基线结果保存在 `fs_lprf_runs/main/baseline_v1/`，不用这份新数据配置去恢复。
 
 ```bash
-python scripts/train.py --config configs/speechfake.yaml --resume /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf_waveform_v2/checkpoints/step_0800.pt
+python scripts/train.py --config configs/speechfake.yaml --resume /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/checkpoints/step_0800.pt
 # 全部训练和Dev选模完成后才执行Test：
 python scripts/evaluate.py --config configs/speechfake.yaml --checkpoint best --shot 10
 ```

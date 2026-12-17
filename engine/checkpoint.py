@@ -6,8 +6,25 @@ from pathlib import Path
 import re
 import tempfile
 import torch
+from methods.layer_weights import layer_weight_mode, method_version_for_mode
 from utils.provenance import UPSTREAM_COMMIT
 from utils.seed import capture_rng, restore_rng
+
+
+def _payload_mode(payload):
+    mode = payload.get("layer_weight_mode", "reliability")
+    if mode not in ("reliability", "uniform"):
+        raise ValueError(f"Unsupported checkpoint layer_weight_mode: {mode!r}")
+    return mode
+
+
+def _validate_payload_header(payload):
+    if not isinstance(payload, dict) or payload.get("upstream_commit") != UPSTREAM_COMMIT:
+        raise ValueError("Incompatible FS-LPRF checkpoint")
+    mode = _payload_mode(payload)
+    if payload.get("method_version") != method_version_for_mode(mode):
+        raise ValueError("Incompatible FS-LPRF checkpoint")
+    return mode
 
 
 def save_checkpoint(path, model, optimizer, scheduler, config, step,
@@ -17,8 +34,10 @@ def save_checkpoint(path, model, optimizer, scheduler, config, step,
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists() and not overwrite:
         raise FileExistsError(f"Checkpoint already exists; refusing to overwrite: {path}")
+    mode = layer_weight_mode(config)
     payload = {
-        "version": 1, "method_version": "2.4", "implementation_version": "1.3",
+        "version": 1, "method_version": method_version_for_mode(mode),
+        "layer_weight_mode": mode, "implementation_version": "1.3",
         "model": model.state_dict(), "optimizer": optimizer.state_dict(),
         "scheduler": scheduler.state_dict(), "config": config, "step": step,
         "train_seed": config["train"]["seed"], "dev_metrics": dev_metrics,
@@ -54,9 +73,10 @@ def save_checkpoint(path, model, optimizer, scheduler, config, step,
 def load_checkpoint(path, model, optimizer=None, scheduler=None, restore_random=False,
                     *, expected_run_identity=None):
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if (not isinstance(payload, dict) or payload.get("upstream_commit") != UPSTREAM_COMMIT or
-            payload.get("method_version") != "2.4"):
-        raise ValueError("Incompatible FS-LPRF checkpoint")
+    mode = _validate_payload_header(payload)
+    model_mode = getattr(model, "layer_weight_mode", None)
+    if model_mode is not None and model_mode != mode:
+        raise ValueError(f"Checkpoint layer_weight_mode={mode!r} does not match model mode={model_mode!r}")
     if expected_run_identity is not None and payload.get("run_identity") != expected_run_identity:
         raise ValueError("Checkpoint run identity does not match this run")
     expected = set(model.state_dict())
@@ -132,9 +152,7 @@ def resolve_checkpoint(reference, output_dir):
     if checkpoint_sha256(path) != index["checkpoint_sha256"]:
         raise ValueError("Best checkpoint SHA-256 does not match its index")
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if (not isinstance(payload, dict) or payload.get("upstream_commit") != UPSTREAM_COMMIT or
-            payload.get("method_version") != "2.4"):
-        raise ValueError("Incompatible best FS-LPRF checkpoint")
+    _validate_payload_header(payload)
     for key in ("step", "run_identity", "dev_manifest_sha256", "train_fingerprint"):
         if payload.get(key) != index[key]:
             raise ValueError(f"Best checkpoint {key} does not match its index")

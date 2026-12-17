@@ -84,13 +84,12 @@ assert all(row["available"] for row in report.values())
 PY
 ```
 
-四条路径都是真实编解码：MP3 用 ffmpeg 的 `libmp3lame`，Opus 用 ffmpeg 的 `libopus`，AMR-NB/AMR-WB 用 OpenCORE 与 VisualOn 的动态库，EnCodec 用 `encodec==0.1.1` 的官方 24 kHz 单声道预训练模型，保留 `segment=None` 整段编解码，不自行设置分段/overlap，不做多片段拼接。第一次启用 EnCodec 时，`EncodecModel.encodec_model_24khz()` 会把 `https://dl.fbaipublicfiles.com/encodec/v0/encodec_24khz-d7cc33bc.th` 下载到 `~/.cache/torch/hub/checkpoints/`。整段长语音存在内存和速度风险，须真实测量；旧 10 秒分段 Smoke Cache 不兼容，需新目录重建。原失败样本→边界/最长波形→新 2000 条 Smoke→六组 Benchmark 的验收与命令见 [OFFLINE_CODEC.md](OFFLINE_CODEC.md)。
+四条路径都是真实编解码：MP3 用 ffmpeg 的 `libmp3lame`，Opus 用 ffmpeg 的 `libopus`，AMR-NB/AMR-WB 用 OpenCORE 与 VisualOn 的动态库，EnCodec 用 `encodec==0.1.1` 的官方 24 kHz 单声道预训练模型，保留 `segment=None` 整段编解码，不自行设置分段/overlap，不做多片段拼接。需要在线编解码或新构建 Codec 缓存时，设 `TORCH_HOME=/root/autodl-tmp/datasets/resources/pretrained/torch`，让 PyTorch Hub 将官方 `encodec_24khz-d7cc33bc.th` 存入该目录下的 `hub/checkpoints/`。读取已完成的离线 Codec 缓存不需要加载 EnCodec 权重。整段长语音存在内存和速度风险，须真实测量；旧 10 秒分段 Smoke Cache 不兼容，需新目录重建。原失败样本→边界/最长波形→新 2000 条 Smoke→六组 Benchmark 的验收与命令见 [OFFLINE_CODEC.md](OFFLINE_CODEC.md)。
 
 ## 3. 权重与 RIR 资源
 
 ```bash
-mkdir -p /root/autodl-tmp/pretrained
-python scripts/download_frontend.py --output /root/autodl-tmp/pretrained/xlsr2_300m.pt
+python scripts/download_frontend.py --output /root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt
 ```
 
 该官方原始 Fairseq 文件为 3,808,868,242 字节；下载器生成 `.source.json` 记录 SHA-256。已有完整且哈希正确的文件会直接复用，不重复下载。保留 `.pt` 原始格式，不替换为 Hugging Face 权重；整合后的模型仍直接加载该文件并严格核对参数名称。
@@ -100,7 +99,7 @@ python scripts/download_frontend.py --output /root/autodl-tmp/pretrained/xlsr2_3
 ```bash
 python -m pytest -q
 python scripts/check_model.py --config configs/speechfake.yaml \
-  --set model.frontend_path=/root/autodl-tmp/pretrained/xlsr2_300m.pt \
+  --set model.frontend_path=/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt \
   --report /root/autodl-tmp/fs_lprf_runs/autodl_model_smoke.json
 ```
 
@@ -109,13 +108,13 @@ Smoke Test 只使用一条合成 4 秒 WAV，检查 25 组 Hidden States、Atten
 RIR 资源由用户准备；若尚未准备，可在 AutoDL 下载 OpenSLR 28：
 
 ```bash
-mkdir -p /root/autodl-tmp/resources
+mkdir -p /root/autodl-tmp/datasets/resources/RIRS_NOISES
 wget -c https://openslr.magicdatatech.com/resources/28/rirs_noises.zip \
-  -O /root/autodl-tmp/resources/rirs_noises.zip
-unzip /root/autodl-tmp/resources/rirs_noises.zip -d /root/autodl-tmp/resources
+  -O /root/autodl-tmp/datasets/resources/RIRS_NOISES/rirs_noises.zip
+unzip /root/autodl-tmp/datasets/resources/RIRS_NOISES/rirs_noises.zip -d /root/autodl-tmp/datasets/resources
 ```
 
-上述地址是 [OpenSLR 28 页面列出的中国镜像](https://www.openslr.org/28/)。`data.rir_root` 指向解压后的 `RIRS_NOISES` 根目录，例如 `/root/autodl-tmp/resources/RIRS_NOISES`。`rir_list` 是普通文本索引文件，程序必须读取以下四份索引：
+上述地址是 [OpenSLR 28 页面列出的中国镜像](https://www.openslr.org/28/)。`data.rir_root` 指向解压后的 `RIRS_NOISES` 根目录，例如 `/root/autodl-tmp/datasets/resources/RIRS_NOISES`。`rir_list` 是普通文本索引文件，程序必须读取以下四份索引：
 
 - `simulated_rirs/smallroom/rir_list`
 - `simulated_rirs/mediumroom/rir_list`
@@ -129,14 +128,14 @@ unzip /root/autodl-tmp/resources/rirs_noises.zip -d /root/autodl-tmp/resources
 完整原始资源预期为 smallroom/mediumroom/largeroom 各 20,000 个模拟 RIR，加上 325 个真实 RIR，共 60,325 个；该数量用于资源核对，未写死在生产代码中。用户在 AutoDL 准备好现有资源后，可仅核对索引候选数量，不读写 Manifest：
 
 ```bash
-python -c "from data.speechfake_dataset import ConfiguredRawBoost; print(len(ConfiguredRawBoost('/root/autodl-tmp/resources/RIRS_NOISES').rir))"
+python -c "from data.speechfake_dataset import ConfiguredRawBoost; print(len(ConfiguredRawBoost('/root/autodl-tmp/datasets/resources/RIRS_NOISES').rir))"
 ```
 
 RIR 概率仍为 1/3，`noise_prob=1/5` 仍指 RawBoost Algorithm 5 的触发概率，同时触发时先 RIR 后 RawBoost；不会混入 OpenSLR 28 的普通环境噪声。RIR 卷积、功率归一化和 RawBoost 参数保持原有实现。
 
 ## 4. 数据路径与配置
 
-用户完成 SpeechFake-BD 清理后，将无表头的 `train.tsv/train.txt/dev.tsv/dev.txt/test.tsv/test.txt` 放在例如 `/root/autodl-tmp/speechfake/manifests`。TSV 为 `uttid<TAB>audio_absolute_path`；TXT 为 `uttid<TAB>origin_ds<TAB>speaker<TAB>attacker<TAB>label`，详细约定见 README。三个 split 不得交叉使用同一音频。
+用户完成 SpeechFake-BD 清理后，将无表头的 `train.tsv/train.txt/dev.tsv/dev.txt/test.tsv/test.txt` 放在例如 `/root/autodl-tmp/datasets/SpeechFake_Processed/manifests`。TSV 为 `uttid<TAB>audio_absolute_path`；TXT 为 `uttid<TAB>origin_ds<TAB>speaker<TAB>attacker<TAB>label`，详细约定见 README。三个 split 不得交叉使用同一音频。
 
 SpeechFake-BD Train 的 Real 是一个类别，来源为 AISHELL-1、AISHELL-3、LibriTTS、VCTK。0-shot 参考库从四个 Real 来源各抽取 256 条，32 个 Fake 类各抽取 1,024 条，均不放回。无需 CommonVoice，请勿从 SpeechFake-MD 补入。构建前核实 Train 元数据及容量，详见 [0-shot 评估说明](EXTERNAL_EVALUATION.md#10-asvspoof5-track-1-独立-0-shot-评估)。
 
@@ -144,14 +143,16 @@ SpeechFake-BD Train 的 Real 是一个类别，来源为 AISHELL-1、AISHELL-3�
 
 ~~~yaml
 data:
-  data_path: /root/autodl-tmp/SpeechFake_Processed/manifests
-  rir_root: /root/autodl-tmp/resources/RIRS_NOISES
+  data_path: /root/autodl-tmp/datasets/SpeechFake_Processed/manifests
+  rir_root: /root/autodl-tmp/datasets/resources/RIRS_NOISES
+  codec_augment:
+    offline_cache_root: /root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache
 model:
-  frontend_path: /root/autodl-tmp/pretrained/xlsr2_300m.pt
+  frontend_path: /root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt
 cache:
-  root: /root/autodl-tmp/SpeechFake_Processed
+  root: /root/autodl-tmp/datasets/SpeechFake_Processed
 runtime:
-  output_dir: /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf_waveform_v2
+  output_dir: /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2
 ~~~
 
 Train/Dev 从 `cache.root` 读取已经构建的 FP32 Waveform，Test 从 `SpeechFake_Processed/test` 读取原始 WAV，XLS-R 全部在线。默认 Train 4/Eval 2、持续 Worker、prefetch=2、线程 1。输出目录是新的 waveform 运行目录，已完成的 `speechfake_fs_lprf` 保持不变。每种子 Loader、合并 Support 和共享 Real Query 保留。
@@ -194,14 +195,14 @@ python scripts/train.py --config configs/speechfake.yaml
 
 ```bash
 python scripts/train.py --config configs/speechfake.yaml \
-  --resume /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf_waveform_v2/checkpoints/step_0800.pt
+  --resume /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/checkpoints/step_0800.pt
 ```
 
 可在另一个终端查看日志和 TensorBoard：
 
 ```bash
-tail -f /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf_waveform_v2/train.log
-tensorboard --logdir /root/autodl-tmp/fs_lprf_runs/speechfake_fs_lprf_waveform_v2/tensorboard \
+tail -f /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/train.log
+tensorboard --logdir /root/autodl-tmp/fs_lprf_runs/main/speechfake_fs_lprf_waveform_v2/tensorboard \
   --host 0.0.0.0 --port 6006
 ```
 
@@ -225,4 +226,4 @@ python scripts/evaluate.py --config configs/speechfake.yaml \
 
 正式输出目录包含 `config_resolved.yaml`、`run_state.json`、`cache_bindings.json`、`cache_metadata/`、`train.log`、Episode 日志、`tensorboard/`、5 份节点、Best 索引及 `evaluation/`。完整/轻量报告与完成标记保留原结构。续跑应保留整个目录及匹配缓存，缓存内容/模式/RNG schema 不一致会拒绝恢复；纯 Worker 性能参数可调整。具体文件名和恢复限制见 [VALIDATION_SCHEDULE.md](VALIDATION_SCHEDULE.md)。
 
-不要将数据、RIR、预训练文件或任何训练 Checkpoint 提交 Git。当前阶段不运行真实 0-shot、其他 Shot、基线、消融或 ASVspoof。原型库构建脚本仅供后续阶段调用，已通过合成数据接口测试。
+不要将数据、RIR、预训练文件或任何训练 Checkpoint 提交 Git。分支管理以根目录 `AGENTS.md` 为准：`main` 只维护正式主方法；消融代码放在 `ablation` 或其派生分支；可解释性代码放在 `explainability` 或对应实验分支，未经确认不得并入 `main`。当前阶段不运行真实 0-shot、其他 Shot、基线、消融或 ASVspoof。原型库构建脚本仅供后续阶段调用，已通过合成数据接口测试。

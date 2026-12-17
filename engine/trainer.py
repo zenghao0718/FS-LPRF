@@ -14,6 +14,7 @@ from data.cache import atomic_json
 from data.cache_pipeline import open_train_dataset, bind_evaluation_caches, cache_bindings
 from models.fs_lprf_model import forward_batch
 from methods.loss import step_loss
+from methods.layer_weights import layer_weight_mode
 from utils.seed import seed_all, preserved_rng
 from utils.logging import configure_logging
 from .checkpoint import load_checkpoint, save_checkpoint
@@ -54,7 +55,7 @@ def optimize_step(model, dataset, episodes, cfg, optimizer, step, *, loader=None
         tasks.append((support, torch.tensor(episode.support_labels, device=features.device),
                       query, torch.tensor(episode.query_labels, device=features.device)))
         offset += ns + nq
-    loss, diagnostics = step_loss(tasks)
+    loss, diagnostics = step_loss(tasks, weight_mode=layer_weight_mode(cfg))
     if not torch.isfinite(loss):
         raise FloatingPointError(f"Non-finite Step loss at {step}")
     with timings.measure("backward_optimizer_seconds") if timings else nullcontext():

@@ -31,7 +31,7 @@ from utils.config import load_config
 from utils.seed import seed_all
 
 ROOT = Path(__file__).resolve().parents[1]
-TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/experiments/codec_offline_v1")
+TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1")
 CHECKPOINT = TRAIN / "checkpoints/step_4000.pt"
 EXPECTED_CHECKPOINT_SHA = "c6bd89d2b793998944bb110b25a3e1fcb3352ff93780026a174332075936248b"
 HISTORICAL = TRAIN / "evaluation/asvspoof5/seed42_full_v1"
@@ -46,10 +46,10 @@ VERIFY_PER_CLASS = 32
 def overrides():
     return [
         f"runtime.output_dir={TRAIN}",
-        "model.frontend_path=/root/autodl-tmp/datasets/pretrained/xlsr2_300m.pt",
+        "model.frontend_path=/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt",
         "train.audio_microbatch_size=32",
         "runtime.eval_num_workers=8",
-        "data.codec_augment.offline_cache_root=/root/autodl-tmp/fs_lprf_runs/data_preparation/codec_cache_build_v1/cache",
+        "data.codec_augment.offline_cache_root=/root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache",
     ]
 
 

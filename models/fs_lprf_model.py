@@ -10,6 +10,7 @@ from torch import nn
 from torch.nn import functional as F
 from einops import rearrange
 from .xlsr import XLSR
+from methods.layer_weights import layer_weight_mode
 
 
 class FSLPRF(nn.Module):
@@ -26,6 +27,7 @@ class FSLPRF(nn.Module):
                 options["attn_cfg"] != "default" or options["have_padding_mask"] or
                 options["bottleneck_dim"] != 256):
             raise ValueError("FS-LPRF requires the fixed frozen XLS-R/Attention/Bottleneck architecture")
+        self.layer_weight_mode = layer_weight_mode(cfg)
         self.args = Namespace(**options, cuda=self.device.index if self.device.index is not None else 0)
         self.frontend = "XLSR"
         self.freeze_frontend = True
