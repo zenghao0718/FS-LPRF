@@ -28,7 +28,7 @@ Reader 保留 shape/dtype/length/offset/顺序/身份检查，并验证回退原
 
 若授权发布前中断，没有有效审计，重跑即可；原子发布后中断，重跑返回 `already_authorized`，不覆盖审计。续建再次中断后也可重复授权检查，最初边界不向后漂移。未提交临时文件仍按原 v2 提交点规则重算。后端环境、设备/线程或源身份不同仍拒绝，不能静默混续建。
 
-以下是后续 AutoDL Cursor 的交接命令，**本次本机不执行**。应先停止旧构建进程，使用原环境与同一配置文件/数据路径；推荐继续 **CPU 4 + 单个 CUDA EnCodec、512 条分片、seed 42**。`--cache-dir` 传最终目录，不带 `.building`：
+以下是当时处理中断构建的历史交接命令，保留原路径以便复核，**不要针对已完成的缓存重跑**。当前正式 Codec 缓存位于 `/root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache/`。旧流程使用原环境与同一配置文件/数据路径（**CPU 4 + 单个 CUDA EnCodec、512 条分片、seed 42**），`--cache-dir` 指向最终目录，不带 `.building`：
 
 ```bash
 git pull --ff-only
@@ -50,10 +50,13 @@ python scripts/build_codec_cache.py --config configs/speechfake.yaml \
   --output-dir /root/autodl-tmp/fs_lprf_codec_cache --resume \
   --codec-workers 4 --worker-threads 1 --codec-shard-size 512 \
   --encodec-device cuda:0 --max-inflight 10
+```
 
-# 全部完成后快速检查并输出成功/回退统计，无 PCM 全量扫描
+当前已迁移的正式缓存可单独做结构检查，无 PCM 全量扫描：
+
+```bash
 python scripts/build_codec_cache.py --config configs/speechfake.yaml \
-  --output-dir /root/autodl-tmp/fs_lprf_codec_cache --verify
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache --verify
 ```
 
 授权输出中的 `audit.boundary` 应为上述分片数/记录数，并保存原 `index_fingerprint` 和字节数；`--resume` 每次都会重算小型提交记录链并核对该边界及旧分片尺寸。最终目录的 `identity.json` 仍为旧 5f53805 身份，`clipping_compatibility.json` 记录本次目标身份；`shard_00000.bin` 至 `shard_00321.bin` 和对应 commit 保留，最终 report 的 `compatibility_boundary` 保留原边界。检查 `codec_success_count + fallback_original_count == total_samples == 682205`。这些检查不需要计算旧 PCM 的 SHA。当前未访问 AutoDL，未迁移真实 322 分片，未验证真实失败语音或 GPU 性能。
@@ -99,29 +102,31 @@ CPU Worker 数支持 1/2/4/8 等正整数。采用 spawn，默认每 Worker 的 
 ```bash
 git pull --ff-only
 df -h /root/autodl-tmp
+export TORCH_HOME=/root/autodl-tmp/datasets/resources/pretrained/torch
 
 # 一个编码 Worker + 主进程写盘
 python scripts/build_codec_cache.py --limit 2000 \
-  --output-dir /root/autodl-tmp/codec_v2_smoke_cpu_w1 \
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cpu_w1 \
   --codec-workers 1 --worker-threads 1 --codec-shard-size 512 --encodec-device cpu
 
 # CPU 多进程；也可选 2/4
 python scripts/build_codec_cache.py --limit 2000 \
-  --output-dir /root/autodl-tmp/codec_v2_smoke_cpu_w8 \
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cpu_w8 \
   --codec-workers 8 --worker-threads 1 --codec-shard-size 1024 --max-inflight 16 --encodec-device cpu
 
 # 8 个其他 Codec CPU Worker + 1 个 EnCodec GPU Worker
 python scripts/build_codec_cache.py --limit 2000 \
-  --output-dir /root/autodl-tmp/codec_v2_smoke_cuda_w8 \
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cuda_w8 \
   --codec-workers 8 --worker-threads 1 --codec-shard-size 1024 --max-inflight 18 --encodec-device cuda:0
 
 # 仅中断后执行：保持相同设备、线程、seed、Codec 参数及源身份
 python scripts/build_codec_cache.py --limit 2000 --resume \
-  --output-dir /root/autodl-tmp/codec_v2_smoke_cuda_w8 \
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cuda_w8 \
   --codec-workers 8 --worker-threads 1 --codec-shard-size 1024 --max-inflight 18 --encodec-device cuda:0
 
 # 快速结构验证；不初始化编码器、不全量扫描 PCM
-python scripts/build_codec_cache.py --output-dir /root/autodl-tmp/codec_v2_smoke_cuda_w8 --verify
+python scripts/build_codec_cache.py \
+  --output-dir /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cuda_w8 --verify
 ```
 
 任一构建命令追加 `--dry-run` 做空间与真实后端/预设的小样本预检，不生成缓存。全量构建需以后在 AutoDL 独立授权后去掉 --limit；不在本次本机任务执行。--limit 的 smoke 标记仍禁止用于完整训练。
@@ -134,8 +139,8 @@ python scripts/build_codec_cache.py --output-dir /root/autodl-tmp/codec_v2_smoke
 python scripts/benchmark_pipeline.py \
   --modes waveform,waveform_codec,waveform_codec_offline \
   --workers 4,8 --warmup 5 --steps 30 \
-  --smoke-codec-cache /root/autodl-tmp/codec_v2_smoke_cuda_w8 \
-  --output /root/autodl-tmp/codec_v2_pipeline_benchmark
+  --smoke-codec-cache /root/autodl-tmp/datasets/data_preparation/codec_v2_smoke_cuda_w8 \
+  --output /root/autodl-tmp/fs_lprf_runs/further_analysis/codec_v2_pipeline_benchmark
 ```
 
 这不是本机执行命令；旧两组 Baseline 不与新版混成同一次公平实测。开发 Full Dev `[42]` / 官方五种子仍可隔离使用，Test 与 ASVspoof5 协议保持原样。

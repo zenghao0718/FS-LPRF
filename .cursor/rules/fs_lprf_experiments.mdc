@@ -1,0 +1,18 @@
+---
+description: FS-LPRF experiment storage, reporting, packaging, and screen-run rules
+globs:
+alwaysApply: true
+---
+
+在开始任何 FS-LPRF 实验、结果整理、报告生成或测试评估任务前，必须先阅读并遵守项目根目录的 `AGENTS.md`（`/root/autodl-tmp/FS-LPRF/AGENTS.md`）。
+
+重点要求：
+- `/root/autodl-tmp/datasets/` 存放数据集、外部实验资源和数据预处理产物。外部资源按类型放入 `datasets/resources/`（如 `pretrained/`、`RIRS_NOISES/`）；预处理产物和记录放入 `datasets/data_preparation/`。Codec 运行配置直接指向 `/root/autodl-tmp/datasets/data_preparation/codec_cache_build_v1/cache/`。
+- `fs_lprf_resources/` 存放项目自身生成的跨实验共享资源（如 `prototype_banks/`）；`fs_lprf_archive/` 存放不再使用的历史实验材料、代码备份、测速与旧预检记录；`FS-LPRF/` 是项目源代码目录。
+- 所有新实验结果存放在 `/root/autodl-tmp/fs_lprf_runs/` 下，按 `main/`、`ablation/`、`interpretability/`、`further_analysis/`、`analysis_packages/` 分类；同一实验只有一个主要目录，多种子/多版本/多协议在其内划分子目录。
+- 自行训练的 checkpoint 保留在所属实验目录，不放入外部资源目录；不建尚未使用的空实验目录。
+- 不覆盖、不删除已有实验文件和压缩包，不重复复制大文件；用途不明确的数据集、权重、缓存、原型库、预处理产物和历史归档不得擅自移动。
+- 正式实验完成后在实验目录生成简洁的 Markdown 结果报告，并按需打包报告、正式测试指标、必要预测结果和配置为 `.tar.zst`，存放在 `fs_lprf_runs/analysis_packages/<category>/<experiment>/`。
+- 长时间训练与测试必须使用 `screen` 启动，启动后汇报 screen 名称、配置、结果路径、日志路径、日志查看命令及预计耗时。
+- 迁移时只修正当前运行依赖的路径，不改变算法逻辑或历史指标，不改写历史日志、归档报告和压缩包。
+- 修改代码或启动实验前先确认 Git 分支：`main` 只维护正式主方法；消融实验只在 `ablation` 或其派生分支上改代码；可解释性实验使用独立的 `explainability` 或对应实验分支。实验分支未经确认不得并入 `main`。切换分支、恢复版本或整理代码时不得影响正在运行的实验。

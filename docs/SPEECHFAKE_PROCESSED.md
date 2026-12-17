@@ -14,16 +14,16 @@ SpeechFake_Processed/
     └── 与 /root/autodl-tmp/SpeechFake_Data/ 之后相对路径相同的 Test WAV
 ```
 
-解压到 `/root/autodl-tmp/SpeechFake_Processed` 后，使用唯一配置 `configs/speechfake.yaml`。其中的资源路径是：
+解压到 `/root/autodl-tmp/datasets/SpeechFake_Processed` 后，使用 `configs/speechfake.yaml`。其中的资源路径是：
 
 ```yaml
 data:
-  data_path: /root/autodl-tmp/SpeechFake_Processed/manifests
+  data_path: /root/autodl-tmp/datasets/SpeechFake_Processed/manifests
   train_cache_mode: waveform
   dev_cache_mode: waveform
   test_cache_mode: none
 cache:
-  root: /root/autodl-tmp/SpeechFake_Processed
+  root: /root/autodl-tmp/datasets/SpeechFake_Processed
 ```
 
 `cache.root` 指向数据包根目录。程序会在其下读取 `train/waveform` 和 `dev/waveform`。Test 打开文件时，把清单中的前缀 `/root/autodl-tmp/SpeechFake_Data/` 映射到 `<data_path 的父目录>/test/`。映射不修改 `uttid2path`，因此数据集指纹、Manifest SHA256 和缓存目录名保持不变。

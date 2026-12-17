@@ -54,7 +54,7 @@ python -m pytest -q
 python scripts/download_frontend.py
 ```
 
-默认写入 `pretrained/xlsr2_300m.pt`，同时记录来源、文件大小和 SHA-256。脚本使用官方 HTTP Range 分段续传；重试时保持相同 `--connections`。合并前检查 SHA-256，保留已下载分片；文件已完整且校验正确时直接复用，不再发起网络下载。该官方完整训练快照实际为 **3,808,868,242 字节**，不是文档估计的约 1.2GB。数据、权重、缓存和输出均被 Git 忽略。
+AutoDL 默认写入 `/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt`，其他环境可用 `--output` 指定路径。脚本同时记录来源、文件大小和 SHA-256。脚本使用官方 HTTP Range 分段续传；重试时保持相同 `--connections`。合并前检查 SHA-256，保留已下载分片；文件已完整且校验正确时直接复用，不再发起网络下载。该官方完整训练快照实际为 **3,808,868,242 字节**，不是文档估计的约 1.2GB。
 
 原始文件保存 `cfg.model` 和 `model`；`models/frontend_compat.py` 直接在加载边界完成等价的内存适配，供整合后的 XLS-R 读取，保留原始 `.pt` 与全部张量，不重新转换权重、不安装旧版 Fairseq。只补齐 Fairseq 自身的历史默认配置字段，依据 [Fairseq v0.12.2 的 Wav2Vec2Config](https://github.com/facebookresearch/fairseq/blob/v0.12.2/fairseq/models/wav2vec/wav2vec2.py)。加载前始终校验官方 SHA-256，再首先尝试默认 `torch.load(..., map_location="cpu")`；仅当 weights-only 兼容错误且哈希已验证时，才允许 `weights_only=False`。不会全局替换 `torch.load`。
 
@@ -80,12 +80,12 @@ Real 使用 `attacker=real`、`label=bonafide`；Fake 使用 `label=spoof`，`at
 
 ```bash
 python scripts/check_data.py --config configs/speechfake.yaml \
-  --set data.data_path=/root/autodl-tmp/speechfake/manifests \
-  --set data.rir_root=/root/autodl-tmp/resources/RIRS_NOISES \
-  --set model.frontend_path=/root/autodl-tmp/pretrained/xlsr2_300m.pt
+  --set data.data_path=/root/autodl-tmp/datasets/SpeechFake_Processed/manifests \
+  --set data.rir_root=/root/autodl-tmp/datasets/resources/RIRS_NOISES \
+  --set model.frontend_path=/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt
 ```
 
-也支持 `FS_LPRF_RIR_ROOT` 环境变量。`data.rir_root` 指向 OpenSLR 28 的 `RIRS_NOISES` 根目录，例如 `/root/autodl-tmp/resources/RIRS_NOISES`；程序读取 `simulated_rirs/{smallroom,mediumroom,largeroom}/rir_list` 和 `real_rirs_isotropic_noises/rir_list` 共四份**文本索引文件**，仅使用其中列出的 WAV。支持 Kaldi `--rir-id`/`--room-id` 等字段、以 `RIRS_NOISES/` 开头的路径、资源根目录或索引所在目录的相对路径及绝对路径。解析后检查文件存在、WAV 扩展名及根目录边界，再去重排序；缺失/空索引或坏记录会明确报错，并在记录错误中指出索引及行号。未入索引的普通噪声不会纳入候选，禁止回退到递归扫描全部 WAV。完整原始资源预期为 60,000 个模拟 RIR 和 325 个真实 RIR，程序不写死候选数量；详情见 [docs/AUTODL.md](docs/AUTODL.md)。读取异常会报告具体 ID/路径，不随机换成其他类别的样本。
+也支持 `FS_LPRF_RIR_ROOT` 环境变量。`data.rir_root` 指向 OpenSLR 28 的 `RIRS_NOISES` 根目录，例如 `/root/autodl-tmp/datasets/resources/RIRS_NOISES`；程序读取 `simulated_rirs/{smallroom,mediumroom,largeroom}/rir_list` 和 `real_rirs_isotropic_noises/rir_list` 共四份**文本索引文件**，仅使用其中列出的 WAV。支持 Kaldi `--rir-id`/`--room-id` 等字段、以 `RIRS_NOISES/` 开头的路径、资源根目录或索引所在目录的相对路径及绝对路径。解析后检查文件存在、WAV 扩展名及根目录边界，再去重排序；缺失/空索引或坏记录会明确报错，并在记录错误中指出索引及行号。未入索引的普通噪声不会纳入候选，禁止回退到递归扫描全部 WAV。完整原始资源预期为 60,000 个模拟 RIR 和 325 个真实 RIR，程序不写死候选数量；详情见 [docs/AUTODL.md](docs/AUTODL.md)。读取异常会报告具体 ID/路径，不随机换成其他类别的样本。
 
 ## 模型与训练协议
 

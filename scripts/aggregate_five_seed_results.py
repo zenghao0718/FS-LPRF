@@ -21,14 +21,14 @@ from data.evaluation_manifest import DEV_SEEDS
 from utils.metrics import METRICS, binary_metrics, macro_metrics, mean_std
 from utils.mindcf import pooled_mindcf
 
-TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/experiments/codec_offline_v1")
+TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1")
 FIVE = TRAIN / "evaluation/asvspoof5/five_seed_v1"
 HISTORICAL = TRAIN / "evaluation/asvspoof5/seed42_full_v1"
-ZERO_A = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_predictions.csv")
-ZERO_B = Path("/root/autodl-tmp/fs_lprf_runs/experiments/prototype_augmentation_ablation_codec_offline_v1_seed17_20261122/results/B/zeroshot_predictions.csv")
-ZERO_C = Path("/root/autodl-tmp/fs_lprf_runs/experiments/prototype_augmentation_ablation_codec_offline_v1_seed17_20261122/results/C/zeroshot_predictions.csv")
+ZERO_A = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_predictions.csv")
+ZERO_B = Path("/root/autodl-tmp/fs_lprf_runs/ablation/prototype_augmentation/results/B/zeroshot_predictions.csv")
+ZERO_C = Path("/root/autodl-tmp/fs_lprf_runs/ablation/prototype_augmentation/results/C/zeroshot_predictions.csv")
 BANKS = Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1")
-PACKAGE_ROOT = TRAIN / "packages/five_seed_final"
+PACKAGE_ROOT = Path("/root/autodl-tmp/fs_lprf_runs/analysis_packages/main/codec_offline_v1/five_seed_final")
 STAGING_NAME = "FS_LPRF_Official_Five_Seed_Analysis_Core"
 ARCHIVE_NAME = "FS_LPRF_Official_Five_Seed_Analysis_Core.tar.zst"
 CHECKPOINT_SHA = "c6bd89d2b793998944bb110b25a3e1fcb3352ff93780026a174332075936248b"
@@ -558,7 +558,7 @@ def runtime_paragraph(ten):
         total += elapsed
         parts.append(f"Seed {seed} {elapsed / 60:.1f} 分钟")
     historical = json.loads((HISTORICAL / "external_run.json").read_text(encoding="utf-8"))["elapsed_seconds"]
-    zero = json.loads(Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_run.json").read_text())
+    zero = json.loads(Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_run.json").read_text())
     return ("本次新跑四个 10-shot 种子，耗时 " + "，".join(parts) +
             f"，合计 {total / 3600:.2f} 小时。历史 Seed 42 全量单种子外测耗时 {historical / 60:.1f} 分钟，"
             f"历史 0-shot 特征提取耗时 {zero['elapsed_seconds'] / 60:.1f} 分钟；这两次都没有重跑。"
@@ -631,7 +631,7 @@ def copy_support_files(staging):
     shutil.copy2(HISTORICAL / "seed42_full_v1.log", logs / "historical_seed42.log")
     for seed in (17, 71, 100, 123):
         shutil.copy2(FIVE / f"seed_{seed}" / "seed_status.json", logs / f"seed_{seed}_status.json")
-    zero_run = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_run.json")
+    zero_run = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_run.json")
     shutil.copy2(zero_run, logs / "zeroshot_A_run.json")
     code = staging / "code"
     code.mkdir(parents=True, exist_ok=True)

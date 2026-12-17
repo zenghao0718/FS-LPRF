@@ -23,7 +23,7 @@ def sha256_file(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", default="pretrained/xlsr2_300m.pt")
+    parser.add_argument("--output", default="/root/autodl-tmp/datasets/resources/pretrained/xlsr2_300m.pt")
     parser.add_argument("--connections", type=int, default=8)
     args = parser.parse_args()
     if not 1 <= args.connections <= 16:

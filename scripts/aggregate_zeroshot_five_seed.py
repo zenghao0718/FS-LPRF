@@ -18,17 +18,17 @@ from utils.metrics import binary_metrics
 from utils.mindcf import pooled_mindcf
 
 REPO = Path(__file__).resolve().parents[1]
-TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/experiments/codec_offline_v1")
+TRAIN = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1")
 ROOT = TRAIN / "evaluation/asvspoof5/zero_shot_five_seed_v1"
-FINAL = TRAIN / "packages/five_seed_final"
+FINAL = Path("/root/autodl-tmp/fs_lprf_runs/analysis_packages/main/codec_offline_v1/five_seed_final")
 PACKAGE = FINAL / "FS_LPRF_0Shot_Five_Seed_Analysis_Core"
 ARCHIVE = FINAL / "FS_LPRF_0Shot_Five_Seed_Analysis_Core.tar.zst"
-HIST_PRED = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_predictions.csv")
-HIST_BANK = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/prototype_bank/prototype_bank_seed17.pt")
+HIST_PRED = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_predictions.csv")
+HIST_BANK = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/prototype_bank/prototype_bank_seed17.pt")
 HIST_MANIFEST = Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1/A_clean_seed17/augmentation_manifest.csv")
 HIST_INFO = Path("/root/autodl-tmp/fs_lprf_resources/prototype_banks/codec_offline_v1/A_clean_seed17/prototype_bank_info.json")
-HIST_RUN = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/results/track1_seed42/zeroshot_run.json")
-HIST_LOG = Path("/root/autodl-tmp/fs_lprf_runs/experiments/zeroshot_codec_offline_v1_bd4src_seed17_20261122/full_eval/logs/full_eval.log")
+HIST_RUN = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/results/track1_seed42/zeroshot_run.json")
+HIST_LOG = Path("/root/autodl-tmp/fs_lprf_runs/main/codec_offline_v1/zeroshot_bd4src_seed17/full_eval/logs/full_eval.log")
 PROTOCOL = TRAIN / "evaluation/asvspoof5/five_seed_v1/protocol/episode_manifest.json"
 TEN_TAR = FINAL / "FS_LPRF_10Shot_Five_Seed_Analysis_Core.tar.zst"
 TEN_SHA = "942ad33137b68eb9779115c25834435d8400b93c77b1a105efdc8e268a3abcbe"
